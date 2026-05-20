@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>国贸报价系统</title>
+<style>
+/* ============================================================
+   CSS VARIABLES — 全局换肤改这里
+   ============================================================ */
+:root {
+  --bg: #f0f2f5;
+  --card-bg: #fff;
+  --primary: #1677ff;
+  --primary-hover: #4096ff;
+  --danger: #cf1322;
+  --danger-hover: #ff4d4f;
+  --text: #1d1d1f;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+  --border: #e5e7eb;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,.06);
+  --shadow: 0 2px 12px rgba(0,0,0,.08);
+  --shadow-lg: 0 8px 30px rgba(0,0,0,.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --gap: 16px;
+  --navbar-h: 56px;
+  --max-width: 1700px;
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;min-height:100vh}
+a{color:var(--primary);text-decoration:none}
+img{max-width:100%;display:block}
+button{cursor:pointer;font-family:inherit;border:none;outline:none}
+input,textarea{font-family:inherit;outline:none}
+
+/* ============================================================
+   NAVBAR
+   ============================================================ */
+.navbar{
+  position:sticky;top:0;z-index:100;
+  background:var(--card-bg);border-bottom:1px solid var(--border);
+  height:var(--navbar-h);display:flex;align-items:center;padding:0 24px;
+  box-shadow:var(--shadow-sm);
+}
+.navbar .brand{font-size:18px;font-weight:700;letter-spacing:.5px}
+.navbar .brand span{color:var(--primary)}
+.navbar .spacer{flex:1}
+
+/* ============================================================
+   MAIN LAYOUT
+   ============================================================ */
+.main{padding:0 24px 24px;max-width:var(--max-width);margin:0 auto}
+
+/* ============================================================
+   FILTER WRAPPER — sticky 定位，纯色背景遮住圆角透出
+   ============================================================ */
+.filter-sticky-wrap{
+  position:sticky;top:calc(var(--navbar-h));z-index:99;
+  background:var(--bg);
+  padding-bottom:24px;padding-top: 24px;
+}
+/* ============================================================
+   FILTER CARD — 圆角卡片
+   ============================================================ */
+.filter-card{
+  background:var(--card-bg);border-radius:var(--radius);
+  padding:20px 24px;box-shadow:var(--shadow);
+}
+.filter-card h3{font-size:15px;font-weight:600;margin-bottom:16px;color:var(--text)}
+.filter-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:14px 16px;
+}
+.filter-group{display:flex;flex-direction:column;gap:5px}
+.filter-group label{font-size:13px;color:var(--text-secondary);font-weight:500}
+.filter-group .input-row{display:flex;gap:6px;align-items:center}
+.filter-group input[type="text"],
+.filter-group input[type="number"]{
+  flex:1;height:36px;padding:0 10px;
+  border:1px solid var(--border);border-radius:var(--radius-sm);
+  font-size:13px;transition:border-color .2s;
+  background:var(--card-bg);
+}
+.filter-group input:focus{border-color:var(--primary);box-shadow:0 0 0 2px rgba(22,119,255,.1)}
+.filter-group .multi-btn{
+  width:32px;height:32px;flex-shrink:0;
+  border-radius:var(--radius-sm);background:#f5f5f5;
+  font-size:14px;color:var(--text-secondary);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .2s;border:1px solid var(--border);
+}
+.filter-group .multi-btn:hover{background:var(--primary);color:#fff;border-color:var(--primary)}
+.filter-group .multi-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.filter-group .price-row{display:flex;align-items:center;gap:8px}
+.filter-group .price-row input{width:90px}
+.filter-group .price-row span{color:var(--text-muted);font-size:13px}
+.filter-actions{display:flex;align-items:flex-end;gap:10px;padding-top:4px;flex-wrap:wrap}
+
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+.btn{padding:0 18px;height:36px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-outline{background:var(--card-bg);color:var(--text-secondary);border:1px solid var(--border)}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-ghost{background:transparent;color:var(--text-secondary)}
+.btn-ghost:hover{background:#f5f5f5}
+.result-count{font-size:13px;color:var(--text-secondary);margin-bottom:16px}
+.result-count strong{color:var(--text)}
+
+/* ============================================================
+   PRODUCT GRID — 大屏5列
+   ============================================================ */
+.product-grid{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:var(--gap);
+}
+@media(max-width:1199px){.product-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:767px){.product-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:479px){.product-grid{grid-template-columns:1fr}}
+
+/* ============================================================
+   PRODUCT CARD
+   ============================================================ */
+.product-card{
+  background:var(--card-bg);border-radius:var(--radius);
+  box-shadow:var(--shadow);overflow:hidden;
+  transition:transform .2s,box-shadow .2s;
+  cursor:pointer;display:flex;flex-direction:column;
+}
+.product-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+.product-card .card-img{
+  height:180px;overflow:hidden;background:#f8f9fa;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.product-card .card-img img{width:100%;height:100%;object-fit:cover}
+.product-card .card-body{
+  padding:14px 16px;flex:1;display:flex;flex-direction:column;gap:6px;
+  pointer-events:none;
+}
+.product-card .card-name{font-size:15px;font-weight:600;color:var(--text);line-height:1.3}
+.product-card .card-row{font-size:12px;color:var(--text-secondary);display:flex;justify-content:space-between}
+.product-card .card-row .lbl{color:var(--text-muted)}
+.product-card .card-price{font-size:20px;font-weight:700;color:var(--danger)}
+.product-card .card-price .unit{font-size:12px;font-weight:400;color:var(--text-muted)}
+.product-card .card-footer{
+  padding:0 16px 14px;display:flex;gap:8px;
+  pointer-events:auto;
+}
+.product-card .card-footer .btn{flex:1;justify-content:center}
+.product-card .btn-add{height:34px;font-size:13px;border-radius:var(--radius-sm)}
+
+/* ============================================================
+   DETAIL MODAL — fixed 居中
+   ============================================================ */
+.modal-overlay{
+  display:none;
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:300;
+  align-items:center;justify-content:center;
+  background:rgba(0,0,0,.45);
+}
+.modal-overlay.show{display:flex}
+.modal{
+  background:var(--card-bg);border-radius:var(--radius);
+  width:90%;max-width:680px;max-height:85vh;overflow-y:auto;
+  box-shadow:var(--shadow-lg);padding:28px;position:relative;
+  animation:modalIn .25s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-close{
+  position:absolute;top:16px;right:16px;
+  width:32px;height:32px;border-radius:50%;
+  background:#f5f5f5;font-size:18px;display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);transition:all .2s;
+}
+.modal-close:hover{background:#e5e5e5;color:var(--text)}
+.modal-body{display:flex;gap:24px}
+.modal-body .modal-img{width:260px;min-width:260px;height:200px;border-radius:var(--radius-sm);overflow:hidden;background:#f8f9fa}
+.modal-body .modal-img img{width:100%;height:100%;object-fit:cover}
+.modal-body .modal-info{flex:1;display:flex;flex-direction:column;gap:10px}
+.modal-body .modal-info h2{font-size:18px;font-weight:600}
+.modal-body .modal-info .info-row{font-size:14px;color:var(--text-secondary);display:flex;gap:8px}
+.modal-body .modal-info .info-row .lbl{color:var(--text-muted);min-width:60px}
+.modal-body .modal-info .info-price{font-size:24px;font-weight:700;color:var(--danger)}
+.modal-desc{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.modal-desc h4{font-size:14px;font-weight:600;margin-bottom:6px}
+.modal-desc p{font-size:13px;color:var(--text-secondary);line-height:1.8}
+.modal-qty{display:flex;align-items:center;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
+.modal-qty label{font-size:14px;font-weight:500}
+.qty-ctrl{display:flex;align-items:center}
+.qty-ctrl button{width:32px;height:32px;border:1px solid var(--border);background:var(--card-bg);font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.qty-ctrl button:first-child{border-radius:var(--radius-sm) 0 0 var(--radius-sm)}
+.qty-ctrl button:last-child{border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.qty-ctrl button:hover{background:#f5f5f5}
+.qty-ctrl input{width:50px;height:32px;border:1px solid var(--border);border-left:none;border-right:none;text-align:center;font-size:14px;background:var(--card-bg)}
+.modal .btn-add-modal{margin-top:16px;width:100%;height:40px;font-size:14px;border-radius:var(--radius-sm)}
+
+@media(max-width:600px){
+  .modal-body{flex-direction:column}
+  .modal-body .modal-img{width:100%;min-width:auto;height:180px}
+}
+
+/* ============================================================
+   MULTI-CONDITION POPOVER — 居中模态
+   ============================================================ */
+.popover-overlay{
+  display:none;
+  position:fixed;top:0;right:0;bottom:0;left:0;z-index:250;
+  align-items:center;justify-content:center;
+  background:rgba(0,0,0,.35);
+}
+.popover-overlay.show{display:flex}
+.popover{
+  background:var(--card-bg);border-radius:var(--radius);
+  box-shadow:var(--shadow-lg);padding:20px;width:420px;max-width:90vw;
+}
+.popover h4{font-size:15px;font-weight:600;margin-bottom:10px}
+.popover textarea{
+  width:100%;height:100px;resize:vertical;
+  border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:8px 10px;font-size:13px;line-height:1.6;
+}
+.popover textarea:focus{border-color:var(--primary)}
+.popover .popover-hint{font-size:12px;color:var(--text-muted);margin:4px 0 10px}
+.popover .popover-actions{display:flex;gap:8px;justify-content:flex-end}
+.popover .popover-actions .btn{height:30px;font-size:12px;padding:0 12px}
+
+/* ============================================================
+   INFINITE SCROLL
+   ============================================================ */
+.load-more-bar{
+  text-align:center;padding:20px;color:var(--text-muted);font-size:13px;
+}
+.load-more-bar .spinner{
+  display:inline-block;width:20px;height:20px;border:2px solid var(--border);
+  border-top-color:var(--primary);border-radius:50%;
+  animation:spin .6s linear infinite;margin-right:8px;vertical-align:middle;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sentinel{height:1px}
+
+/* ============================================================
+   CART FLOAT BUTTON
+   ============================================================ */
+.cart-float{
+  position:fixed;bottom:32px;right:32px;z-index:150;
+  width:56px;height:56px;border-radius:50%;
+  background:var(--primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(22,119,255,.4);
+  transition:transform .2s;font-size:24px;
+}
+.cart-float:hover{transform:scale(1.08)}
+.cart-badge{
+  position:absolute;top:-4px;right:-4px;
+  min-width:20px;height:20px;border-radius:10px;
+  background:var(--danger);color:#fff;
+  font-size:11px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 5px;border:2px solid #fff;
+}
+@media(max-width:479px){
+  .cart-float{bottom:20px;right:20px;width:48px;height:48px;font-size:20px}
+}
+
+/* ============================================================
+   TOAST — 屏幕居中
+   ============================================================ */
+.toast-container{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  z-index:500;display:flex;flex-direction:column;gap:8px;
+  pointer-events:none;
+}
+.toast{
+  background:var(--card-bg);border-radius:var(--radius-sm);
+  padding:14px 28px;box-shadow:var(--shadow-lg);
+  font-size:14px;font-weight:500;text-align:center;
+  animation:toastIn .3s ease;border-left:4px solid #52c41a;
+  pointer-events:auto;white-space:nowrap;
+}
+.toast.error{border-left-color:var(--danger)}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============================================================
+   EMPTY STATE
+   ============================================================ */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-state .empty-icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:14px}
+
+/* ============================================================
+   MISC
+   ============================================================ */
+.upload-hint{font-size:12px;color:var(--text-muted);margin-top:4px}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <!-- <div class="brand">⚙ <span>PartsPro</span>国贸报价系统</div> -->
+  <div class="brand">国贸报价系统</div>
+  <div class="spacer"></div>
+  <a href="cart.html" style="position:relative;font-size:22px;color:var(--text)">
+    🛒 <span class="cart-badge" id="navBadge" style="display:none">0</span>
+  </a>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- FILTER -->
+<div class="filter-sticky-wrap">
+<div class="filter-card">
+  <h3>🔍 商品筛选</h3>
+  <div class="filter-grid" id="filterGrid"></div>
+  <div class="filter-actions" style="margin-top:14px">
+    <button class="btn btn-primary" id="btnSearch">查询</button>
+    <button class="btn btn-outline" id="btnReset">重置</button>
+    <button class="btn btn-ghost" id="btnExcelUpload" title="上传Excel自动筛选">📎 上传Excel</button>
+    <span class="upload-hint">（支持 .xlsx / .xls / .csv，自动提取产品名称批量筛选）</span>
+  </div>
+</div>
+</div>
+
+<!-- RESULT COUNT -->
+<div class="result-count" id="resultCount">共 <strong>0</strong> 件商品</div>
+
+<!-- PRODUCT GRID -->
+<div class="product-grid" id="productGrid"></div>
+
+<!-- EMPTY -->
+<div class="empty-state" id="emptyState" style="display:none">
+  <div class="empty-icon">📦</div>
+  <p>没有找到匹配的商品，请调整筛选条件</p>
+</div>
+
+<!-- LOAD MORE -->
+<div class="load-more-bar" id="loadMoreBar" style="display:none">
+  <span class="spinner"></span>加载中...
+</div>
+<div class="sentinel" id="sentinel"></div>
+
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-body">
+      <div class="modal-img"><img id="modalImg" src="" alt=""></div>
+      <div class="modal-info">
+        <h2 id="modalName"></h2>
+        <div class="info-row"><span class="lbl">图号</span><span id="modalDrawingNo"></span></div>
+        <div class="info-row"><span class="lbl">型号</span><span id="modalModel"></span></div>
+        <div class="info-row"><span class="lbl">供应商</span><span id="modalSupplier"></span></div>
+        <div class="info-row"><span class="lbl">起订量</span><span id="modalMoq"></span></div>
+        <div class="info-price" id="modalPrice"></div>
+      </div>
+    </div>
+    <div class="modal-desc">
+      <h4>商品描述</h4>
+      <p id="modalDesc"></p>
+    </div>
+    <div class="modal-qty">
+      <label>购买数量</label>
+      <div class="qty-ctrl">
+        <button id="modalQtyMinus">−</button>
+        <input type="number" id="modalQty" value="1" min="1">
+        <button id="modalQtyPlus">+</button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-add-modal" id="modalAddCart">加入购物车</button>
+  </div>
+</div>
+
+<!-- MULTI-CONDITION POPOVER -->
+<div class="popover-overlay" id="popoverOverlay">
+  <div class="popover">
+    <h4 id="popoverTitle">多条件筛选</h4>
+    <textarea id="popoverTextarea" placeholder="每行输入一个关键词&#10;例如：&#10;梳齿板&#10;导向块"></textarea>
+    <div class="popover-hint">每行一个关键词，同字段内为"或"关系</div>
+    <div class="popover-actions">
+      <button class="btn btn-outline" id="popoverCancel">取消</button>
+      <button class="btn btn-primary" id="popoverApply">应用</button>
+    </div>
+  </div>
+</div>
+
+<!-- CART FLOAT -->
+<a href="cart.html" class="cart-float" id="cartFloat" title="购物车">
+  🛒 <span class="cart-badge" id="floatBadge" style="display:none">0</span>
+</a>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- XLSX CDN -->
+<script src="js/xlsx.full.min.js"></script>
+
+<script>
+/* ============================================================
+   1. PRODUCT SCHEMA — 唯一定义所有产品字段
+   后续接口字段名变化，只改每行的 api 值即可
+   ============================================================ */
+
+var PRODUCT_SCHEMA = {
+
+  // ----- 字段定义 -----
+  //  key         → 内部代码使用的字段名（全代码统一用这个）
+  //  .api        → 接口返回的原始字段名（对接接口时改这里）
+  //  .label      → 界面显示的中文名
+  //  .filter     → false(不参与筛选) | 'text'(文本模糊) | 'range'(区间) | 'exact'(精确数字)
+  //  .multi      → 是否支持多条件（换行分隔）
+  //  .card       → 是否在商品卡片中展示
+  //  .modal      → 是否在详情弹窗中展示
+  //  .cart       → 是否存入购物车
+  //  .defaultVal → 空值时的默认值
+  fields: {
+    id:          { api:'id',          label:'ID',           filter:false,   multi:false, card:false, modal:false, cart:false, defaultVal:null },
+    name:        { api:'name',        label:'产品名称',     filter:'text',  multi:true,  card:true,  modal:true,  cart:true,  defaultVal:'' },
+    drawingNo:   { api:'drawingNo',   label:'图号',         filter:'text',  multi:true,  card:true,  modal:true,  cart:true,  defaultVal:'' },
+    model:       { api:'model',       label:'产品型号',     filter:'text',  multi:true,  card:true,  modal:true,  cart:true,  defaultVal:'-' },
+    price:       { api:'price',       label:'未税价格',     filter:'range', multi:false, card:true,  modal:true,  cart:true,  defaultVal:0 },
+    quantity:    { api:'quantity',    label:'数量/起订量',  filter:'exact', multi:false, card:true,  modal:true,  cart:false, defaultVal:1 },
+    supplier:    { api:'supplier',    label:'供应商',       filter:'text',  multi:true,  card:false, modal:true,  cart:true,  defaultVal:'' },
+    description:{ api:'description',  label:'商品描述',     filter:false,   multi:false, card:false, modal:true,  cart:false, defaultVal:'' },
+    image:       { api:'image',       label:'图片URL',      filter:false,   multi:false, card:true,  modal:true,  cart:true,  defaultVal:'' }
+  },
+
+  // ----- 工具方法：从定义中提取子集 -----
+
+  /* 返回所有参与筛选的字段 key 列表 */
+  filterKeys: function() {
+    var self = this;
+    return Object.keys(this.fields).filter(function(k) { return self.fields[k].filter !== false; });
+  },
+
+  /* 返回筛选字段的配置数组（用于渲染筛选区） */
+  filterConfigs: function() {
+    var self = this;
+    return this.filterKeys().map(function(k) {
+      var f = self.fields[k];
+      return { key:k, label:f.label, type:f.filter, multi:f.multi };
+    });
+  },
+
+  /* 返回需要在卡片中展示的字段 key 列表（按展示顺序） */
+  cardKeys: function() {
+    var self = this;
+    return ['image','name','drawingNo','model','quantity','price'].filter(function(k) {
+      return self.fields[k] && self.fields[k].card;
+    });
+  },
+
+  /* 返回需要存入购物车的字段 key 列表 */
+  cartKeys: function() {
+    var self = this;
+    return Object.keys(this.fields).filter(function(k) { return self.fields[k].cart; });
+  },
+
+  /* 将接口返回的原始数据转为内部格式 */
+  normalize: function(raw) {
+    var self = this;
+    var obj = {};
+    Object.keys(this.fields).forEach(function(k) {
+      var f = self.fields[k];
+      var val = raw[f.api];
+      if (val === undefined || val === null || val === '') {
+        val = f.defaultVal;
+      }
+      // 图片无值时用占位图
+      if (k === 'image' && !val) {
+        val = 'https://picsum.photos/seed/part' + (raw.id || 0) + '/300/200';
+      }
+      obj[k] = val;
+    });
+    return obj;
+  },
+
+  /* 获取字段的显示值 */
+  display: function(product, key) {
+    var val = product[key];
+    if (val === null || val === undefined || val === '') return this.fields[key].defaultVal;
+    return val;
+  }
+};
+
+// 短引用
+var F = PRODUCT_SCHEMA;
+
+/* ============================================================
+   2. CONFIG — 业务配置（后续可调）
+   ============================================================ */
+var CONFIG = {
+  priceMin: 0,          // 默认最低价格
+  priceMax: 200,        // 默认最高价格
+  batchRows: 5,         // 每次加载行数
+  cartKey: 'sale_cart', // localStorage key
+};
+
+/* ============================================================
+   3. MOCK DATA — 后续替换为接口数据
+   ============================================================ */
+
+var RAW_DATA = [
+  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   price:60,  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
+  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  price:100, supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
+  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  price:20,  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
+  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, price:999, supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
+  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   price:13,  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
+  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
+  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   price:1,   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
+  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
+  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   price:1,   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
+  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
+  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   price:60,  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
+  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  price:100, supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
+  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  price:20,  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
+  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, price:999, supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
+  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   price:13,  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
+  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
+  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   price:1,   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
+  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
+  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   price:1,   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
+  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
+  
+  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   price:60,  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
+  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  price:100, supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
+  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  price:20,  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
+  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, price:999, supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
+  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   price:13,  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
+  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
+  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   price:1,   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
+  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
+  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   price:1,   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
+  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
+  { id:11, name:'门电机控制器',drawingNo:'GPFS4505D001',      model:'EV3200-2S0002A-B1', quantity:1, price:1,   supplier:'永利机电设备厂',     description:'门电机控制器 EV3200 系列，支持变频调速，响应速度快，保护功能齐全，适用于各类自动门系统。' },
+  { id:12, name:'滚轮',       drawingNo:'GPFS4300D001',      model:'Φ46_WOTS114001',   quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'Φ46 规格滚轮，材质为聚氨酯包胶，耐磨静音，适用于扶梯及输送设备，可配套多种轴承规格。' },
+];
+
+// 统一规范化
+var productsData = RAW_DATA.map(function(r) { return F.normalize(r); });
+
+/* 数据访问 — 后续改为异步接口只改此函数 */
+function getProducts() {
+  // TODO: return fetch('/api/products').then(r=>r.json()).then(arr=>arr.map(F.normalize))
+  return productsData;
+}
+
+/* ============================================================
+   4. FILTER STATE
+   ============================================================ */
+
+function makeFilterState() {
+  var st = {};
+  F.filterKeys().forEach(function(k) {
+    var f = F.fields[k];
+    if (f.filter === 'text') {
+      st[k] = { simple:'', multi:[] };
+    } else if (f.filter === 'range') {
+      st[k] = { min: CONFIG.priceMin, max: CONFIG.priceMax };
+    } else if (f.filter === 'exact') {
+      st[k] = '';
+    }
+  });
+  return st;
+}
+
+var filterState = makeFilterState();
+
+/* 单字段匹配 */
+function matchField(val, filterCfg, filterType) {
+  if (filterType === 'text') {
+    if (filterCfg.multi.length > 0) {
+      return filterCfg.multi.some(function(kw) {
+        return String(val).toLowerCase().indexOf(kw.toLowerCase()) !== -1;
+      });
+    }
+    if (filterCfg.simple) {
+      return String(val).toLowerCase().indexOf(filterCfg.simple.toLowerCase()) !== -1;
+    }
+    return true;
+  }
+  if (filterType === 'range') {
+    if (filterCfg.min !== '' && filterCfg.min !== null && Number(val) < Number(filterCfg.min)) return false;
+    if (filterCfg.max !== '' && filterCfg.max !== null && Number(val) > Number(filterCfg.max)) return false;
+    return true;
+  }
+  if (filterType === 'exact') {
+    if (filterCfg !== '' && filterCfg !== null && Number(val) !== Number(filterCfg)) return false;
+    return true;
+  }
+  return true;
+}
+
+/* 筛选主函数 */
+function filterProducts(list) {
+  var self = this;
+  return list.filter(function(p) {
+    var pass = true;
+    F.filterKeys().forEach(function(k) {
+      if (!pass) return;
+      var ft = F.fields[k].filter;
+      if (ft === 'text') {
+        if (!matchField(p[k], filterState[k], 'text')) pass = false;
+      } else if (ft === 'range') {
+        if (!matchField(p[k], filterState[k], 'range')) pass = false;
+      } else if (ft === 'exact') {
+        if (!matchField(p[k], filterState[k], 'exact')) pass = false;
+      }
+    });
+    return pass;
+  });
+}
+
+/* ============================================================
+   5. CART OPERATIONS
+   ============================================================ */
+
+function getCart() {
+  try { return JSON.parse(localStorage.getItem(CONFIG.cartKey)) || []; }
+  catch(e) { return []; }
+}
+
+function saveCart(c) { localStorage.setItem(CONFIG.cartKey, JSON.stringify(c)); }
+
+function addToCart(product, qty) {
+  var cart = getCart();
+  var ex = cart.find(function(it) { return it.drawingNo === product.drawingNo; });
+  if (ex) { ex.quantity += qty; }
+  else {
+    var item = { quantity: qty };
+    F.cartKeys().forEach(function(k) { item[k] = product[k]; });
+    cart.push(item);
+  }
+  saveCart(cart);
+  return cart;
+}
+
+function getCartTotalCount() {
+  return getCart().reduce(function(s, it) { return s + it.quantity; }, 0);
+}
+
+/* ============================================================
+   6. UI HELPERS
+   ============================================================ */
+
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  var d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function updateCartBadge() {
+  var n = getCartTotalCount();
+  [$('navBadge'), $('floatBadge')].forEach(function(b) {
+    if (!b) return;
+    b.textContent = n;
+    b.style.display = n > 0 ? 'flex' : 'none';
+  });
+}
+
+function showToast(msg, isErr) {
+  var t = document.createElement('div');
+  t.className = 'toast' + (isErr ? ' error' : '');
+  t.textContent = msg;
+  $('toastContainer').appendChild(t);
+  setTimeout(function() { t.remove(); }, 2500);
+}
+
+/* ============================================================
+   7. INFINITE SCROLL STATE
+   ============================================================ */
+
+var filteredResults = [];
+var displayLimit = 0;
+var observer = null;
+
+function getBatchSize() {
+  var w = window.innerWidth;
+  var cols = w <= 479 ? 1 : w <= 767 ? 2 : w <= 1199 ? 3 : 5;
+  return cols * CONFIG.batchRows;
+}
+
+function getVisibleProducts() {
+  return filteredResults.slice(0, displayLimit);
+}
+
+/* ============================================================
+   8. RENDER: FILTER
+   ============================================================ */
+
+function renderFilters() {
+  var html = '';
+  F.filterConfigs().forEach(function(fc) {
+    if (fc.type === 'range') {
+      var st = filterState[fc.key];
+      html += '<div class="filter-group" data-field="' + fc.key + '">'
+        + '<label>' + fc.label + '</label>'
+        + '<div class="price-row">'
+        + '<input type="number" id="filter_' + fc.key + '_min" placeholder="¥' + CONFIG.priceMin + '" value="' + (st.min !== CONFIG.priceMin ? st.min : '') + '" min="0">'
+        + '<span>~</span>'
+        + '<input type="number" id="filter_' + fc.key + '_max" placeholder="¥' + CONFIG.priceMax + '" value="' + (st.max !== CONFIG.priceMax ? st.max : '') + '" min="0">'
+        + '</div></div>';
+    } else if (fc.type === 'exact') {
+      html += '<div class="filter-group" data-field="' + fc.key + '">'
+        + '<label>' + fc.label + '</label>'
+        + '<input type="number" id="filter_' + fc.key + '" placeholder="输入数量精确匹配" value="' + (filterState[fc.key] || '') + '" min="0">'
+        + '</div>';
+    } else {
+      // text
+      var st = filterState[fc.key];
+      html += '<div class="filter-group" data-field="' + fc.key + '">'
+        + '<label>' + fc.label + '</label>'
+        + '<div class="input-row">'
+        + '<input type="text" id="filter_' + fc.key + '" placeholder="输入' + fc.label + '" value="' + esc(st.simple) + '">'
+        + (fc.multi ? '<button class="multi-btn' + (st.multi.length ? ' active' : '') + '" data-field="' + fc.key + '" title="多条件搜索">☰</button>' : '')
+        + '</div></div>';
+    }
+  });
+  $('filterGrid').innerHTML = html;
+}
+
+/* ============================================================
+   9. RENDER: PRODUCT CARDS
+   ============================================================ */
+
+function renderProducts() {
+  var visible = getVisibleProducts();
+  var grid = $('productGrid');
+  var empty = $('emptyState');
+
+  $('resultCount').innerHTML = '共 <strong>' + filteredResults.length + '</strong> 件商品';
+
+  if (filteredResults.length === 0) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    $('loadMoreBar').style.display = 'none';
+    $('sentinel').style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  grid.innerHTML = visible.map(function(p) {
+    return '<div class="product-card" onclick="openProductModal(\'' + p.id + '\')">'
+      + '<div class="card-img"><img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy"></div>'
+      + '<div class="card-body">'
+      + '<div class="card-name">' + esc(p.name) + '</div>'
+      + '<div class="card-row"><span class="lbl">图号</span><span>' + esc(p.drawingNo) + '</span></div>'
+      + '<div class="card-row"><span class="lbl">型号</span><span>' + esc(F.display(p,'model')) + '</span></div>'
+      + '<div class="card-row"><span class="lbl">起订量</span><span>' + p.quantity + '</span></div>'
+      + '<div class="card-price">¥' + p.price + '<span class="unit"> 未税</span></div>'
+      + '</div>'
+      + '<div class="card-footer">'
+      + '<button class="btn btn-primary btn-add" onclick="addToCartFromCard(\'' + p.id + '\',event)">加入购物车</button>'
+      + '</div>'
+      + '</div>';
+  }).join('');
+
+  // 是否还有更多
+  if (displayLimit >= filteredResults.length) {
+    $('loadMoreBar').style.display = 'none';
+    $('sentinel').style.display = 'none';
+  } else {
+    $('loadMoreBar').style.display = 'none';
+    $('sentinel').style.display = 'block';
+  }
+}
+
+/* ============================================================
+   10. CARD CLICK HANDLERS (内联调用)
+   ============================================================ */
+
+/* 点击卡片 → 打开详情弹窗 */
+window.openProductModal = function(productId) {
+  var product = getProducts().find(function(p) { return String(p.id) === String(productId); });
+  if (!product) return;
+
+  $('modalImg').src = product.image;
+  $('modalName').textContent = product.name;
+  $('modalDrawingNo').textContent = product.drawingNo;
+  $('modalModel').textContent = F.display(product, 'model');
+  $('modalSupplier').textContent = product.supplier;
+  $('modalMoq').textContent = product.quantity;
+  $('modalPrice').textContent = '¥' + product.price;
+  $('modalDesc').textContent = product.description;
+  $('modalQty').value = 1;
+  $('modalOverlay').dataset.productId = product.id;
+  $('modalOverlay').classList.add('show');
+};
+
+/* 点击加入购物车按钮 → 加购（阻止冒泡） */
+window.addToCartFromCard = function(productId, event) {
+  if (event) event.stopPropagation();
+  var product = getProducts().find(function(p) { return String(p.id) === String(productId); });
+  if (!product) return;
+  addToCart(product, product.quantity);
+  updateCartBadge();
+  showToast('已添加 "' + product.name + '" × ' + product.quantity + ' 到购物车');
+};
+
+/* ============================================================
+   11. INFINITE SCROLL
+   ============================================================ */
+
+function loadMore() {
+  var oldLen = getVisibleProducts().length;
+  displayLimit = Math.min(displayLimit + getBatchSize(), filteredResults.length);
+  if (displayLimit > oldLen) {
+    $('loadMoreBar').style.display = 'block';
+    requestAnimationFrame(function() {
+      renderProducts();
+      if (displayLimit >= filteredResults.length) {
+        $('loadMoreBar').style.display = 'none';
+      }
+    });
+  }
+}
+
+function setupObserver() {
+  if (observer) observer.disconnect();
+  observer = new IntersectionObserver(function(entries) {
+    if (entries[0].isIntersecting && displayLimit < filteredResults.length) {
+      loadMore();
+    }
+  }, { rootMargin: '200px' });
+  var s = $('sentinel');
+  if (s && displayLimit < filteredResults.length) observer.observe(s);
+}
+
+/* ============================================================
+   12. MODAL EVENTS
+   ============================================================ */
+
+function closeModal() { $('modalOverlay').classList.remove('show'); }
+$('modalClose').addEventListener('click', closeModal);
+$('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === e.currentTarget) closeModal();
+});
+
+/* 弹窗数量增减 */
+$('modalQtyMinus').addEventListener('click', function() {
+  var v = parseInt($('modalQty').value) || 1;
+  if (v > 1) $('modalQty').value = v - 1;
+});
+$('modalQtyPlus').addEventListener('click', function() {
+  $('modalQty').value = (parseInt($('modalQty').value) || 1) + 1;
+});
+$('modalQty').addEventListener('change', function() {
+  if (!this.value || parseInt(this.value) < 1) this.value = 1;
+});
+
+/* 弹窗中加入购物车 */
+$('modalAddCart').addEventListener('click', function() {
+  var pid = $('modalOverlay').dataset.productId;
+  var product = getProducts().find(function(p) { return String(p.id) === String(pid); });
+  if (!product) return;
+  var qty = parseInt($('modalQty').value) || 1;
+  addToCart(product, qty);
+  updateCartBadge();
+  showToast('已添加 "' + product.name + '" × ' + qty + ' 到购物车');
+  closeModal();
+});
+
+/* ============================================================
+   13. MULTI-CONDITION POPOVER
+   ============================================================ */
+
+var popoverTargetField = null;
+
+function openPopover(fieldKey, fieldLabel) {
+  popoverTargetField = fieldKey;
+  $('popoverTitle').textContent = fieldLabel + ' — 多条件搜索';
+  $('popoverTextarea').value = filterState[fieldKey].multi.join('\n');
+  $('popoverOverlay').classList.add('show');
+  $('popoverTextarea').focus();
+}
+
+function closePopover(apply) {
+  if (apply && popoverTargetField) {
+    var lines = $('popoverTextarea').value.split(/[\n\r]+/).map(function(s) { return s.trim(); }).filter(Boolean);
+    filterState[popoverTargetField].multi = lines;
+    renderFilters();
+    bindFilterEvents();
+  }
+  $('popoverOverlay').classList.remove('show');
+  popoverTargetField = null;
+}
+
+$('popoverApply').addEventListener('click', function() { closePopover(true); });
+$('popoverCancel').addEventListener('click', function() { closePopover(false); });
+$('popoverOverlay').addEventListener('click', function(e) {
+  if (e.target === e.currentTarget) closePopover(false);
+});
+
+/* ============================================================
+   14. FILTER EVENTS
+   ============================================================ */
+
+function bindFilterEvents() {
+  document.querySelectorAll('.multi-btn').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var fk = this.dataset.field;
+      var field = F.fields[fk];
+      collectFilterState();
+      openPopover(fk, field ? field.label : fk);
+    });
+  });
+}
+
+function collectFilterState() {
+  F.filterKeys().forEach(function(k) {
+    var ft = F.fields[k].filter;
+    if (ft === 'range') {
+      var mn = $('filter_' + k + '_min');
+      var mx = $('filter_' + k + '_max');
+      filterState[k].min = mn && mn.value !== '' ? Number(mn.value) : CONFIG.priceMin;
+      filterState[k].max = mx && mx.value !== '' ? Number(mx.value) : CONFIG.priceMax;
+    } else if (ft === 'exact') {
+      var el = $('filter_' + k);
+      filterState[k] = el && el.value !== '' ? Number(el.value) : '';
+    } else {
+      var el2 = $('filter_' + k);
+      if (el2) filterState[k].simple = el2.value;
+    }
+  });
+}
+
+function applyFilters() {
+  collectFilterState();
+  filteredResults = filterProducts(getProducts());
+  displayLimit = Math.min(getBatchSize(), filteredResults.length);
+  renderProducts();
+  setupObserver();
+}
+
+$('btnSearch').addEventListener('click', applyFilters);
+
+$('btnReset').addEventListener('click', function() {
+  filterState = makeFilterState();
+  renderFilters();
+  bindFilterEvents();
+  filteredResults = filterProducts(getProducts());
+  displayLimit = Math.min(getBatchSize(), filteredResults.length);
+  renderProducts();
+  setupObserver();
+});
+
+$('filterGrid').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') applyFilters();
+});
+
+/* ============================================================
+   15. EXCEL UPLOAD — 解析后填入产品名称多条件筛选
+   ============================================================ */
+
+function handleExcelFile(file) {
+  var reader = new FileReader();
+  reader.onload = function(evt) {
+    try {
+      var workbook = XLSX.read(evt.target.result, { type: 'binary' });
+      var sheet = workbook.Sheets[workbook.SheetNames[0]];
+      var rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+      // 取第一列（跳过表头行），去重去空
+      var names = [];
+      var seen = {};
+      rows.slice(1).forEach(function(row) {
+        var v = String(row[0] || '').trim();
+        if (v && !seen[v]) { seen[v] = true; names.push(v); }
+      });
+      if (names.length === 0) { showToast('未在表格第一列中找到有效产品名称', true); return; }
+      // 填入产品名称的多条件筛选
+      filterState.name.multi = names;
+      renderFilters();
+      bindFilterEvents();
+      applyFilters();
+      showToast('已导入 ' + names.length + ' 条产品名称并自动筛选');
+    } catch(err) {
+      showToast('文件解析失败，请确认格式为 .xlsx / .xls / .csv', true);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+$('btnExcelUpload').addEventListener('click', function() {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.xlsx,.xls,.csv';
+  input.onchange = function(e) {
+    if (e.target.files[0]) handleExcelFile(e.target.files[0]);
+    input.remove();
+  };
+  input.click();
+});
+
+/* ============================================================
+   16. KEYBOARD
+   ============================================================ */
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    if ($('popoverOverlay').classList.contains('show')) closePopover(false);
+    else if ($('modalOverlay').classList.contains('show')) closeModal();
+  }
+});
+
+/* ============================================================
+   17. INIT
+   ============================================================ */
+
+function init() {
+  renderFilters();
+  bindFilterEvents();
+  filteredResults = filterProducts(getProducts());
+  displayLimit = Math.min(getBatchSize(), filteredResults.length);
+  renderProducts();
+  setupObserver();
+  updateCartBadge();
+}
+
+init();
+</script>
+
+</body>
+</html>
