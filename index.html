@@ -192,6 +192,12 @@ input,textarea{font-family:inherit;outline:none}
 .modal-body .modal-info .info-row{font-size:14px;color:var(--text-secondary);display:flex;gap:8px}
 .modal-body .modal-info .info-row .lbl{color:var(--text-muted);min-width:60px}
 .modal-body .modal-info .info-price{font-size:24px;font-weight:700;color:var(--danger)}
+.price-options{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.price-opt{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);transition:all .2s}
+.price-opt:has(input:checked){border-color:var(--primary);background:rgba(22,119,255,.04)}
+.price-opt input[type="radio"]{accent-color:var(--primary)}
+.price-opt .price-opt-label{color:var(--text-secondary);min-width:60px}
+.price-opt .price-opt-val{font-weight:600;color:var(--danger)}
 .modal-desc{margin-top:16px;padding-top:16px;border-top:1px solid var(--border)}
 .modal-desc h4{font-size:14px;font-weight:600;margin-bottom:6px}
 .modal-desc p{font-size:13px;color:var(--text-secondary);line-height:1.8}
@@ -431,7 +437,7 @@ var PRODUCT_SCHEMA = {
     name:        { api:'name',        label:'产品名称',     filter:'text',  multi:true,  card:true,  modal:true,  cart:true,  defaultVal:'' },
     drawingNo:   { api:'drawingNo',   label:'图号',         filter:'text',  multi:true,  card:true,  modal:true,  cart:true,  defaultVal:'' },
     model:       { api:'model',       label:'产品型号',     filter:'text',  multi:true,  card:true,  modal:true,  cart:true,  defaultVal:'-' },
-    price:       { api:'price',       label:'未税价格',     filter:'range', multi:false, card:true,  modal:true,  cart:true,  defaultVal:0 },
+    prices:      { api:'prices',      label:'价格方案',     filter:false,   multi:false, card:true,  modal:true,  cart:true,  defaultVal:[] },
     quantity:    { api:'quantity',    label:'数量/起订量',  filter:'exact', multi:false, card:true,  modal:true,  cart:false, defaultVal:1 },
     supplier:    { api:'supplier',    label:'供应商',       filter:'text',  multi:true,  card:false, modal:true,  cart:true,  defaultVal:'' },
     description:{ api:'description',  label:'商品描述',     filter:false,   multi:false, card:false, modal:true,  cart:false, defaultVal:'' },
@@ -458,7 +464,7 @@ var PRODUCT_SCHEMA = {
   /* 返回需要在卡片中展示的字段 key 列表（按展示顺序） */
   cardKeys: function() {
     var self = this;
-    return ['image','name','drawingNo','model','quantity','price'].filter(function(k) {
+    return ['image','name','drawingNo','model','quantity','prices'].filter(function(k) {
       return self.fields[k] && self.fields[k].card;
     });
   },
@@ -482,6 +488,14 @@ var PRODUCT_SCHEMA = {
       // 图片无值时用占位图
       if (k === 'image' && !val) {
         val = 'https://picsum.photos/seed/part' + (raw.id || 0) + '/300/200';
+      }
+      // 价格方案无值时给三档默认值
+      if (k === 'prices' && (!val || !Array.isArray(val) || val.length === 0)) {
+        val = [
+          { label:'市场价', value:0 },
+          { label:'公司价格', value:0 },
+          { label:'工厂价格', value:0 }
+        ];
       }
       obj[k] = val;
     });
@@ -514,39 +528,39 @@ var CONFIG = {
    ============================================================ */
 
 var RAW_DATA = [
-  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   price:60,  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
-  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  price:100, supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
-  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  price:20,  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
-  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, price:999, supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
-  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   price:13,  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
-  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
-  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   price:1,   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
-  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
-  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   price:1,   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
-  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
-  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   price:60,  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
-  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  price:100, supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
-  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  price:20,  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
-  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, price:999, supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
-  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   price:13,  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
-  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
-  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   price:1,   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
-  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
-  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   price:1,   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
-  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
+  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   prices:[{label:'市场价',value:60},{label:'公司价格',value:53},{label:'工厂价格',value:45}],  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
+  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  prices:[{label:'市场价',value:100},{label:'公司价格',value:88},{label:'工厂价格',value:75}], supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
+  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  prices:[{label:'市场价',value:20},{label:'公司价格',value:18},{label:'工厂价格',value:15}],  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
+  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, prices:[{label:'市场价',value:999},{label:'公司价格',value:879},{label:'工厂价格',value:749}], supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
+  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   prices:[{label:'市场价',value:13},{label:'公司价格',value:11},{label:'工厂价格',value:10}],  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
+  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
+  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
+  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
+  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
+  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
+  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   prices:[{label:'市场价',value:60},{label:'公司价格',value:53},{label:'工厂价格',value:45}],  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
+  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  prices:[{label:'市场价',value:100},{label:'公司价格',value:88},{label:'工厂价格',value:75}], supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
+  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  prices:[{label:'市场价',value:20},{label:'公司价格',value:18},{label:'工厂价格',value:15}],  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
+  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, prices:[{label:'市场价',value:999},{label:'公司价格',value:879},{label:'工厂价格',value:749}], supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
+  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   prices:[{label:'市场价',value:13},{label:'公司价格',value:11},{label:'工厂价格',value:10}],  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
+  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
+  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
+  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
+  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
+  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
   
-  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   price:60,  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
-  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  price:100, supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
-  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  price:20,  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
-  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, price:999, supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
-  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   price:13,  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
-  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
-  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   price:1,   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
-  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
-  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   price:1,   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
-  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   price:1,   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
-  { id:11, name:'门电机控制器',drawingNo:'GPFS4505D001',      model:'EV3200-2S0002A-B1', quantity:1, price:1,   supplier:'永利机电设备厂',     description:'门电机控制器 EV3200 系列，支持变频调速，响应速度快，保护功能齐全，适用于各类自动门系统。' },
-  { id:12, name:'滚轮',       drawingNo:'GPFS4300D001',      model:'Φ46_WOTS114001',   quantity:1,   price:1,   supplier:'鸿昇精密机械有限公司', description:'Φ46 规格滚轮，材质为聚氨酯包胶，耐磨静音，适用于扶梯及输送设备，可配套多种轴承规格。' },
+  { id:1,  name:'梳齿板',     drawingNo:'GPPS0046D002',      model:'GPPS0046D002',      quantity:1,   prices:[{label:'市场价',value:60},{label:'公司价格',value:53},{label:'工厂价格',value:45}],  supplier:'鑫达机电有限公司',     description:'用于自动扶梯梳齿板组件，高强度耐磨材料制成，适用于重载扶梯场景，安装便捷，维护成本低。' },
+  { id:2,  name:'梳齿板',     drawingNo:'GPPS0046D001',      model:'GPPS0046D001',      quantity:10,  prices:[{label:'市场价',value:100},{label:'公司价格',value:88},{label:'工厂价格',value:75}], supplier:'恒通部件制造厂',     description:'高品质梳齿板配件，精密铸造工艺，表面硬化处理，具有优异的抗疲劳性能，适用于各类自动扶梯。' },
+  { id:3,  name:'滚轮部件',   drawingNo:'GPPS0045D001',      model:'滚轮部件',          quantity:30,  prices:[{label:'市场价',value:20},{label:'公司价格',value:18},{label:'工厂价格',value:15}],  supplier:'永利机电设备厂',     description:'扶梯滚轮组件，采用进口轴承，运行平稳噪音低，寿命长达5年以上，支持定制规格。' },
+  { id:4,  name:'滚轮部件',   drawingNo:'GPPS0043D001',      model:'滚轮部件',          quantity:100, prices:[{label:'市场价',value:999},{label:'公司价格',value:879},{label:'工厂价格',value:749}], supplier:'鸿昇精密机械有限公司', description:'重型滚轮部件，适用于大吨位扶梯系统，整体锻造工艺，承载能力强，安全系数高。' },
+  { id:5,  name:'导向块',     drawingNo:'GPPS0041D001',      model:'导向块',            quantity:1,   prices:[{label:'市场价',value:13},{label:'公司价格',value:11},{label:'工厂价格',value:10}],  supplier:'鑫达机电有限公司',     description:'精密导向块，用于扶梯导轨系统，尺寸精度高，安装误差小于0.1mm，保证运行顺畅。' },
+  { id:6,  name:'滑轮群',     drawingNo:'GPPS0040D001',      model:'滑轮群',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'恒通部件制造厂',     description:'滑轮群组件，包含多组滑轮及配套轴承，适用于扶梯转向系统，耐磨耐腐蚀。' },
+  { id:7,  name:'扶手带',     drawingNo:'GPPS0038D002~00006', model:'扶手带',           quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'永利机电设备厂',     description:'自动扶梯扶手带，采用优质橡胶材料，表面防滑处理，抗拉强度高，适应各种温度环境。' },
+  { id:8,  name:'滑轮群',     drawingNo:'GPPS0019D001',      model:'滑轮群',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'鸿昇精密机械有限公司', description:'标准滑轮群组件，通用型设计，兼容多种扶梯型号，库存充足，交货周期短。' },
+  { id:9,  name:'中间梳齿板', drawingNo:'GPPS0017D002',      model:'中间梳齿板',        quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'鑫达机电有限公司',     description:'中间梳齿板，用于扶梯踏板衔接部位，精密冲压成型，表面镀锌处理，防锈耐用。' },
+  { id:10, name:'静电刷',     drawingNo:'GPPS0012D001',      model:'静电刷',            quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'恒通部件制造厂',     description:'工业静电刷，用于扶梯静电导出，导电性能优异，安装简便，有效防止静电积累。' },
+  { id:11, name:'门电机控制器',drawingNo:'GPFS4505D001',      model:'EV3200-2S0002A-B1', quantity:1, prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'永利机电设备厂',     description:'门电机控制器 EV3200 系列，支持变频调速，响应速度快，保护功能齐全，适用于各类自动门系统。' },
+  { id:12, name:'滚轮',       drawingNo:'GPFS4300D001',      model:'Φ46_WOTS114001',   quantity:1,   prices:[{label:'市场价',value:1},{label:'公司价格',value:1},{label:'工厂价格',value:1}],   supplier:'鸿昇精密机械有限公司', description:'Φ46 规格滚轮，材质为聚氨酯包胶，耐磨静音，适用于扶梯及输送设备，可配套多种轴承规格。' },
 ];
 
 // 统一规范化
@@ -635,12 +649,16 @@ function getCart() {
 
 function saveCart(c) { localStorage.setItem(CONFIG.cartKey, JSON.stringify(c)); }
 
-function addToCart(product, qty) {
+function addToCart(product, qty, priceOpt) {
+  if (!priceOpt) {
+    var prices = product.prices || [];
+    priceOpt = prices.length ? prices.reduce(function(a,b){ return a.value < b.value ? a : b; }) : { label:'市场价', value:0 };
+  }
   var cart = getCart();
-  var ex = cart.find(function(it) { return it.drawingNo === product.drawingNo; });
+  var ex = cart.find(function(it) { return it.drawingNo === product.drawingNo && it.selectedPriceLabel === priceOpt.label; });
   if (ex) { ex.quantity += qty; }
   else {
-    var item = { quantity: qty };
+    var item = { quantity: qty, selectedPriceLabel: priceOpt.label, selectedPrice: priceOpt.value, prices: product.prices };
     F.cartKeys().forEach(function(k) { item[k] = product[k]; });
     cart.push(item);
   }
@@ -762,7 +780,7 @@ function renderProducts() {
       + '<div class="card-row"><span class="lbl">图号</span><span>' + esc(p.drawingNo) + '</span></div>'
       + '<div class="card-row"><span class="lbl">型号</span><span>' + esc(F.display(p,'model')) + '</span></div>'
       + '<div class="card-row"><span class="lbl">起订量</span><span>' + p.quantity + '</span></div>'
-      + '<div class="card-price">¥' + p.price + '<span class="unit"> 未税</span></div>'
+      + (function(){ var prices=p.prices||[]; var min=Math.min.apply(null,prices.map(function(x){return x.value;})); return '<div class="card-price">¥' + min + '<span class="unit"> 起</span></div>'; })()
       + '</div>'
       + '<div class="card-footer">'
       + '<button class="btn btn-primary btn-add" onclick="addToCartFromCard(\'' + p.id + '\',event)">加入购物车</button>'
@@ -795,7 +813,13 @@ window.openProductModal = function(productId) {
   $('modalModel').textContent = F.display(product, 'model');
   $('modalSupplier').textContent = product.supplier;
   $('modalMoq').textContent = product.quantity;
-  $('modalPrice').textContent = '¥' + product.price;
+  $('modalPrice').innerHTML = '<div class="price-options">'
+    + (product.prices || []).map(function(pr, i) {
+        return '<label class="price-opt"><input type="radio" name="priceOption" value="' + i + '" '
+               + (i === 0 ? 'checked' : '') + '> <span class="price-opt-label">' + esc(pr.label)
+               + '</span> <span class="price-opt-val">¥' + pr.value + '</span></label>';
+      }).join('')
+    + '</div>';
   $('modalDesc').textContent = product.description;
   $('modalQty').value = 1;
   $('modalOverlay').dataset.productId = product.id;
@@ -869,7 +893,9 @@ $('modalAddCart').addEventListener('click', function() {
   var product = getProducts().find(function(p) { return String(p.id) === String(pid); });
   if (!product) return;
   var qty = parseInt($('modalQty').value) || 1;
-  addToCart(product, qty);
+  var selRadio = document.querySelector('input[name="priceOption"]:checked');
+  var priceOpt = product.prices[selRadio ? parseInt(selRadio.value) : 0];
+  addToCart(product, qty, priceOpt);
   updateCartBadge();
   showToast('已添加 "' + product.name + '" × ' + qty + ' 到购物车');
   closeModal();

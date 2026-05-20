@@ -89,6 +89,8 @@ input{font-family:inherit;outline:none}
 .cart-item-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px}
 .cart-item-drawing{font-size:12px;color:var(--text-muted)}
 .cart-item-price{font-size:14px;font-weight:600;color:var(--text)}
+.price-select{font-size:13px;padding:4px 8px;border:1px solid var(--border);border-radius:4px;background:var(--card-bg);color:var(--text);cursor:pointer;max-width:160px}
+.price-select:focus{border-color:var(--primary);outline:none}
 .cart-item-subtotal{font-size:15px;font-weight:700;color:var(--danger)}
 
 .qty-ctrl{display:inline-flex;align-items:center}
@@ -257,7 +259,7 @@ function renderCart() {
   const btnClear = document.getElementById('btnClear');
 
   const totalCount = cart.reduce((s, i) => s + i.quantity, 0);
-  const totalPrice = cart.reduce((s, i) => s + i.price * i.quantity, 0);
+  const totalPrice = cart.reduce((s, i) => s + (i.selectedPrice || i.price || 0) * i.quantity, 0);
 
   countEl.textContent = `共 ${totalCount} 件商品`;
   btnClear.style.display = cart.length > 0 ? 'inline-flex' : 'none';
@@ -297,7 +299,14 @@ function renderCart() {
               <div class="cart-item-drawing">图号: ${escapeHtml(item.drawingNo)}</div>
               ${item.model && item.model !== '-' ? `<div class="cart-item-drawing">型号: ${escapeHtml(item.model)}</div>` : ''}
             </td>
-            <td class="col-price">${formatPrice(item.price)}</td>
+            <td class="col-price">
+              <select class="price-select" data-index="${idx}">
+                ${(item.prices || [{label:item.selectedPriceLabel||'价格',value:item.selectedPrice||item.price||0}]).map(function(pr){
+                  var sel = pr.label === item.selectedPriceLabel ? ' selected' : '';
+                  return '<option value="' + pr.value + '" data-label="' + escapeHtml(pr.label) + '"' + sel + '>' + escapeHtml(pr.label) + ': ¥' + pr.value + '</option>';
+                }).join('')}
+              </select>
+            </td>
             <td class="col-qty">
               <div class="qty-ctrl">
                 <button class="btn-qty-minus" data-index="${idx}" ${item.quantity <= 1 ? 'disabled' : ''}>−</button>
@@ -306,7 +315,7 @@ function renderCart() {
               </div>
             </td>
             <td class="col-subtotal">
-              <span class="cart-item-subtotal">${formatPrice(item.price * item.quantity)}</span>
+              <span class="cart-item-subtotal">${formatPrice((item.selectedPrice || item.price || 0) * item.quantity)}</span>
             </td>
             <td class="col-action">
               <button class="btn-delete" data-index="${idx}" title="删除">✕</button>
@@ -389,6 +398,21 @@ function bindCartEvents() {
         saveCart(cart);
         renderCart();
         showToast(`已从购物车移除 "${itemName}"`);
+      }
+    });
+  });
+
+  // Price select change
+  document.querySelectorAll('.price-select').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+      var idx = Number(this.dataset.index);
+      var opt = this.selectedOptions[0];
+      var cart = getCart();
+      if (cart[idx]) {
+        cart[idx].selectedPriceLabel = opt.dataset.label;
+        cart[idx].selectedPrice = Number(opt.value);
+        saveCart(cart);
+        renderCart();
       }
     });
   });
