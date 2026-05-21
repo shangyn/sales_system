@@ -200,6 +200,10 @@ input{font-family:inherit;outline:none}
 <div class="page-header">
   <h1>🛒 购物车</h1>
   <div class="header-actions">
+    <select id="currencyToggle" style="height:36px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--card-bg);margin-right:8px;outline:none">
+      <option style="font-size: 16px;" value="USD">美金 USD</option>
+      <option style="font-size: 16px;" value="RMB">境外人民币 RMB</option>
+    </select>
     <span class="cart-count" id="cartCount"></span>
     <button class="btn btn-danger" id="btnClear" style="display:none">清空购物车</button>
   </div>
@@ -232,6 +236,12 @@ input{font-family:inherit;outline:none}
 // CONFIGURATION — 购物车展示字段 & 存储KEY（后续可修改）
 // ============================================================
 const CART_KEY = 'sale_cart';
+const CURRENCY_KEY = 'sale_currency';
+const DEFAULT_CURRENCY = 'USD';
+const CURRENCY = {
+  USD: { symbol: '$', label: '美金 USD' },
+  RMB: { symbol: '¥', label: '境外人民币 RMB' }
+};
 
 // ============================================================
 // DATA LAYER
@@ -244,12 +254,35 @@ function saveCart(cart) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
 }
 
+function getCurrentCurrency() {
+  var v = localStorage.getItem(CURRENCY_KEY);
+  return v && CURRENCY[v] ? v : DEFAULT_CURRENCY;
+}
+
+function setCurrentCurrency(currency) {
+  localStorage.setItem(CURRENCY_KEY, currency);
+}
+
+function getCurrencyPrices(item) {
+  var currency = getCurrentCurrency();
+  var prices = item && item.prices ? item.prices[currency] : null;
+  return (prices && prices.length) ? prices : [];
+}
+
+function getItemPrice(item) {
+  var prices = getCurrencyPrices(item);
+  var idx = item.selectedPriceIndex !== undefined ? item.selectedPriceIndex : 0;
+  return (prices[idx] && prices[idx].value) || 0;
+}
+
 // ============================================================
 // UI RENDERING
 // ============================================================
 
 function formatPrice(price) {
-  return '¥' + Number(price).toFixed(2);
+  var cur = getCurrentCurrency();
+  var sym = CURRENCY[cur] ? CURRENCY[cur].symbol : '$';
+  return sym + Number(price).toFixed(2);
 }
 
 function renderCart() {
@@ -258,8 +291,27 @@ function renderCart() {
   const countEl = document.getElementById('cartCount');
   const btnClear = document.getElementById('btnClear');
 
+  // 迁移旧购物车数据：selectedPriceLabel → selectedPriceIndex
+  var migrated = false;
+  cart.forEach(function(item) {
+    if (item.selectedPriceIndex === undefined) {
+      if (item.selectedPriceLabel) {
+        var pArr = getCurrencyPrices(item);
+        var matchIdx = 0;
+        pArr.forEach(function(pr, i) { if (pr.label === item.selectedPriceLabel) matchIdx = i; });
+        item.selectedPriceIndex = matchIdx;
+      } else {
+        item.selectedPriceIndex = 0;
+      }
+      delete item.selectedPriceLabel;
+      delete item.selectedPrice;
+      migrated = true;
+    }
+  });
+  if (migrated) { saveCart(cart); }
+
   const totalCount = cart.reduce((s, i) => s + i.quantity, 0);
-  const totalPrice = cart.reduce((s, i) => s + (i.selectedPrice || i.price || 0) * i.quantity, 0);
+  const totalPrice = cart.reduce((s, i) => s + getItemPrice(i) * i.quantity, 0);
 
   countEl.textContent = `共 ${totalCount} 件商品`;
   btnClear.style.display = cart.length > 0 ? 'inline-flex' : 'none';
@@ -301,10 +353,15 @@ function renderCart() {
             </td>
             <td class="col-price">
               <select class="price-select" data-index="${idx}">
-                ${(item.prices || [{label:item.selectedPriceLabel||'价格',value:item.selectedPrice||item.price||0}]).map(function(pr){
-                  var sel = pr.label === item.selectedPriceLabel ? ' selected' : '';
-                  return '<option value="' + pr.value + '" data-label="' + escapeHtml(pr.label) + '"' + sel + '>' + escapeHtml(pr.label) + ': ¥' + pr.value + '</option>';
-                }).join('')}
+                ${(function(){
+                  var cur = getCurrentCurrency();
+                  var sym = CURRENCY[cur] ? CURRENCY[cur].symbol : '$';
+                  var idx = item.selectedPriceIndex !== undefined ? item.selectedPriceIndex : 0;
+                  return getCurrencyPrices(item).map(function(pr, i){
+                    var sel = i === idx ? ' selected' : '';
+                    return '<option value="' + i + '"' + sel + '>' + escapeHtml(pr.label) + ': ' + sym + pr.value + '</option>';
+                  }).join('');
+                })()}
               </select>
             </td>
             <td class="col-qty">
@@ -315,7 +372,7 @@ function renderCart() {
               </div>
             </td>
             <td class="col-subtotal">
-              <span class="cart-item-subtotal">${formatPrice((item.selectedPrice || item.price || 0) * item.quantity)}</span>
+              <span class="cart-item-subtotal">${formatPrice(getItemPrice(item) * item.quantity)}</span>
             </td>
             <td class="col-action">
               <button class="btn-delete" data-index="${idx}" title="删除">✕</button>
@@ -329,7 +386,7 @@ function renderCart() {
   <div class="cart-summary">
     <div class="summary-text">
       <div class="total-count">共 ${totalCount} 件商品</div>
-      <div class="total-price">${formatPrice(totalPrice)}<span class="unit"> 未税合计</span></div>
+      <div class="total-price">${formatPrice(totalPrice)}<span class="unit"> 合计</span></div>
     </div>
     <div class="summary-actions">
       <a href="index.html" class="btn btn-outline">继续购物</a>
@@ -406,11 +463,12 @@ function bindCartEvents() {
   document.querySelectorAll('.price-select').forEach(function(sel) {
     sel.addEventListener('change', function() {
       var idx = Number(this.dataset.index);
-      var opt = this.selectedOptions[0];
       var cart = getCart();
       if (cart[idx]) {
-        cart[idx].selectedPriceLabel = opt.dataset.label;
-        cart[idx].selectedPrice = Number(opt.value);
+        cart[idx].selectedPriceIndex = Number(this.value);
+        // 清理旧字段
+        delete cart[idx].selectedPriceLabel;
+        delete cart[idx].selectedPrice;
         saveCart(cart);
         renderCart();
       }
@@ -460,6 +518,22 @@ function escapeHtml(str) {
 // ============================================================
 // INIT
 // ============================================================
+
+// 初始化币种下拉框
+document.getElementById('currencyToggle').value = getCurrentCurrency();
+document.getElementById('currencyToggle').addEventListener('change', function() {
+  setCurrentCurrency(this.value);
+  renderCart();
+});
+
+// 跨页面币种同步
+window.addEventListener('storage', function(e) {
+  if (e.key === CURRENCY_KEY) {
+    document.getElementById('currencyToggle').value = getCurrentCurrency();
+    renderCart();
+  }
+});
+
 renderCart();
 </script>
 

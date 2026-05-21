@@ -26,6 +26,11 @@ E:\sale_system\
 ├── js/
 │   └── xlsx.full.min.js
 └── backend/
+    ├── requirements.txt   # Python 依赖包
+    ├── database.py        # 数据库连接配置（改 MySQL 信息仅改此文件）
+    ├── models.py          # 表结构定义
+    ├── init_data.py       # 初始化数据脚本（跑一次灌入 12 条商品）
+    └── main.py            # FastAPI 接口服务
     ├── main.py             # FastAPI 入口，定义所有接口
     ├── database.py         # 数据库连接配置
     ├── models.py           # 表结构定义
